@@ -5,3 +5,7 @@
 # --- 已人工复核（2026-12-31）---
 # .env.example 是环境变量模板，仅含占位符与默认值；自检文档明确允许 .env.example 入库
 SEC-12 | .env.example | 环境变量模板，仅含占位符与默认值，无真实凭据
+
+# --- 已人工复核（2027-01-01）---
+# 内嵌的 @keystone/tokens 发布物以 dist/ 布局发布，tokens.css/scss/ts 是运行时必需的包内容（vendor/ 下源码随仓库维护），不是本项目构建产物
+REP-03 | vendor/keystone/tokens/dist/* | 内嵌 @keystone/tokens 发布物自带的 tokens.css/scss/ts，运行时必需，非本项目构建产物
