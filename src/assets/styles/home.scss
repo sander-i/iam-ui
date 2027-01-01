@@ -1,0 +1,128 @@
+.router-link-exact-active,
+.router-link-active {
+    text-decoration: none;
+    color: var(--el-menu-text-color);
+}
+
+.layout-container-demo {
+    min-height: 100vh;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.layout-container-demo .el-header {
+    position: relative;
+    border: 1px solid Transparent;
+    border-right-color: var(--el-border-color-lighter);
+    border-bottom-color: var(--el-border-color-lighter);
+}
+
+.layout-container-demo .el-aside {
+    background: var(--el-bg-color);
+    border-right: 1px solid var(--el-border-color-lighter);
+}
+
+/* 侧栏分组标题降一档。
+ * 实测分组标题（运营 Dashboard / 系统管理）与菜单项同为
+ * rgb(15,32,53) / 14px / 400，四层结构被压成两层，看不出哪些是可点子项。
+ * 改成 text-muted + 12px + 500，并把整项高度收紧，与 14px 的菜单项拉开。 */
+.layout-container-demo :deep(.el-menu .el-sub-menu__title) {
+    color: var(--ds-color-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    height: 36px;
+    line-height: 36px;
+}
+
+/* 分组标题下的子菜单项保持正常字号与对比度，不被上面的规则带走。
+ * 必须排除 .is-active：激活项由 l-aside.vue 单独给 accent 色与 600 字重，
+ * 这条规则特异性更高，不排除会把激活态一起盖掉。 */
+.layout-container-demo :deep(.el-menu .el-sub-menu .el-menu-item:not(.is-active)) {
+    color: var(--el-text-color-primary);
+    font-size: 14px;
+    font-weight: 400;
+}
+
+/* 折叠态（<900px）：侧栏只留图标。el-menu 默认会展开子菜单并显示文字，
+   64px 宽度下文字会溢出成碎字。
+   注意：本文件被 home.vue 以 scoped 引入，菜单 DOM 属于 l-aside 子组件，
+   必须用 :deep() 才能穿透 scoped 的 [data-v-*] 限制。 */
+.is-aside-collapsed :deep(.el-menu--vertical:not(.el-menu--collapse)) {
+    width: 64px;
+}
+
+.is-aside-collapsed :deep(.el-menu .el-menu-item),
+.is-aside-collapsed :deep(.el-menu .el-sub-menu__title) {
+    padding-left: 20px !important;
+    padding-right: 0 !important;
+    justify-content: center;
+}
+
+/* 隐藏菜单文字，只保留图标 */
+.is-aside-collapsed :deep(.el-menu .el-menu-item > span),
+.is-aside-collapsed :deep(.el-menu .el-sub-menu__title > span),
+.is-aside-collapsed :deep(.el-menu .el-sub-menu .el-menu-item > span) {
+    display: none;
+}
+
+/* 隐藏子菜单箭头和嵌套子菜单，避免 64px 内出现第二列 */
+.is-aside-collapsed :deep(.el-menu .el-sub-menu__icon-arrow) {
+    display: none;
+}
+
+.is-aside-collapsed :deep(.el-menu .el-sub-menu .el-menu) {
+    display: none;
+}
+
+/* 折叠态下菜单项高度收紧 */
+.is-aside-collapsed :deep(.el-menu .el-menu-item),
+.is-aside-collapsed :deep(.el-menu .el-sub-menu__title) {
+    height: 40px;
+    line-height: 40px;
+}
+
+
+.layout-container-demo .el-menu {
+    border-right: none;
+}
+
+.layout-container-demo .el-main {
+    padding: 0;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.layout-container-demo .el-footer {
+    /* 原 position: absolute 会让版权条浮在侧栏菜单之上，遮住底部菜单项，
+       且 left/right: 20px 使其宽度溢出 200px 侧栏。改为正常流内的固定高度条。 */
+    position: relative;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    border-top: 1px solid var(--el-border-color-lighter);
+    background: var(--el-bg-color);
+    box-sizing: border-box;
+}
+
+/* 版权文字单行省略，不超过侧栏可用宽度 */
+.layout-container-demo .el-footer .el-text {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+}
+
+.layout-container-demo .toolbar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    right: 20px;
+}

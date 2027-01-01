@@ -1,0 +1,272 @@
+/* ========== 页面通用样式（全局，非 scoped） ========== */
+
+/* 页面主容器：统一内边距与标题间距 */
+.page-section {
+  padding: 15px;
+  background: var(--el-bg-color-page);
+  /* 与 .page-container 同口径：纵向 flex，把剩余高度交给卡片 */
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  h3.page-title {
+    margin: 0 0 14px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  h4 {
+    margin: 14px 0 8px;
+    color: var(--el-text-color-primary);
+  }
+}
+
+/* 通用卡片标题（.title 命名兼容）：主色竖条 + 加粗 */
+.header .title,
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+
+  &::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--el-color-primary);
+  }
+}
+
+/* 通用卡片头部条 */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 卡片头部标题条 */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+
+    &::before {
+      content: '';
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--el-color-primary);
+    }
+  }
+}
+
+/* KPI 指标卡 */
+.metric-card {
+  .metric {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .metric-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .metric-info {
+    min-width: 0;
+  }
+
+  .label {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .value {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 指标卡配色（跟随 Element Plus 主题色） */
+.metric-icon--primary { background: var(--el-color-primary-light-8); color: var(--el-color-primary); }
+.metric-icon--success { background: var(--el-color-success-light-8); color: var(--el-color-success); }
+.metric-icon--warning { background: var(--el-color-warning-light-8); color: var(--el-color-warning); }
+.metric-icon--danger  { background: var(--el-color-danger-light-8);  color: var(--el-color-danger); }
+.metric-icon--info    { background: var(--el-fill-color);            color: var(--el-text-color-secondary); }
+
+/* 表格空态留白 */
+.el-table .el-table__empty-block { min-height: 120px; }
+
+/* ========== 管理页容器（.page-container 各模块私有 scss 的全局增强） ========== */
+
+/* .page-container 的 flex:1 需要可撑的父级。
+ * Element Plus 的 .el-main 默认 display:block，子元素写了 flex:1 也无处可伸：
+ * 实测 1440×900 下 .el-main 高 804，而 .page-container 只有 424（内容高度），
+ * 表格卡停在 min-height:320px，下方空 395px 页面底色。
+ * 这里把 .el-main 改成 flex 列，让 .page-container / .table-card 的 flex 链真正贯通。
+ * 只作用于后台布局（.layout-container-demo），不影响登录页等独立页面。 */
+.layout-container-demo .el-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.page-container {
+  padding: 15px;
+  background: var(--el-bg-color-page);
+  border-radius: 8px;
+  /* 纵向 flex：配合 .el-main 的 flex 列，把剩余高度交给表格卡 */
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  /* 兜底：任何模块容器内容超高时不撑破布局 */
+  max-height: 100vh;
+  overflow: hidden;
+
+  > .el-card {
+    border-radius: 8px;
+    border: none;
+    box-shadow: var(--el-box-shadow-light);
+  }
+}
+
+/* 自带 el-card + el-table 的页面（组织 / 审计 / 平台接入等），
+ * 与使用 DataTable 组件的页面统一：卡片吸收剩余高度，表格在卡内滚动。
+ * 用 :has(.el-table) 精确命中表格卡——不能用 :last-child，因为 el-dialog 会在
+ * .page-container 里追加空的 .el-overlay 兄弟节点，卡片永远不是最后一个。
+ * 也不会拉伸 dashboard 的图表卡（那里没有直接挂在容器下的 .el-card）。 */
+.page-container > .el-card:has(.el-table),
+.page-section > .el-card:has(.el-table) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-container > .el-card:has(.el-table) > .el-card__body,
+.page-section > .el-card:has(.el-table) > .el-card__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.page-container > .el-card:has(.el-table) > .el-card__body > .el-table,
+.page-section > .el-card:has(.el-table) > .el-card__body > .el-table {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 全局分页统一 */
+.pagination {
+  padding: 16px 0 4px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 卡片 hover 轻浮起 */
+.el-card.is-hover-shadow:hover,
+.el-card[shadow='hover']:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--el-box-shadow);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* ========== 管理页表单细节 ========== */
+
+/* 卡片头操作区（旧页面 .head 命名兼容） */
+.head { display: flex; justify-content: space-between; align-items: center; }
+
+/* 表格内边距与行高 */
+.page-section .el-card .el-table { --el-table-row-hover-bg-color: var(--el-color-primary-light-9); }
+
+/* 表单 dialog 内边距统一 */
+.el-dialog .el-form-item { margin-bottom: 16px; }
+
+/* 搜索区（SearchBox / 内联 filter 行）底部间距 */
+.page-section .el-form--inline .el-form-item { margin-right: 12px; }
+
+/* 详情描述表 label 宽度感观 */
+.el-descriptions__label { font-weight: 500; }
+
+
+/* ========== 弹窗表单统一 ========== */
+.el-dialog {
+  --el-dialog-border-radius: 10px;
+  // 弹窗整体不超屏：距顶 5vh，本体最大高度 90vh
+  margin-top: 5vh !important;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  .el-dialog__body {
+    overflow-y: auto; // 内容超高时弹窗体内滚动，header/footer 固定
+    min-height: 0;
+  }
+
+  .el-dialog__header { padding-bottom: 12px; border-bottom: 1px solid var(--el-border-color-lighter); }
+  .el-dialog__footer { padding-top: 12px; border-top: 1px solid var(--el-border-color-lighter); }
+
+  .el-form-item__label { color: var(--el-text-color-regular); font-weight: 500; }
+  .el-form-item.is-required:not(.is-no-asterisk) > .el-form-item__label::before { color: var(--el-color-danger); margin-right: 3px; }
+
+  .el-form-item__content > .el-select,
+  .el-form-item__content > .el-input-number,
+  .el-form-item__content > .el-date-editor { width: 100%; }
+
+  .dialog-footer { display: flex; justify-content: flex-end; gap: 8px;
+    .el-button { min-width: 72px; margin: 0; } }
+}
+
+/* 详情描述表统一 */
+.el-descriptions__label.el-descriptions__cell.is-bordered-label {
+  width: 120px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-regular);
+  font-weight: 500;
+}
+.el-descriptions__content { word-break: break-word; }
+
+/* 搜索区容器统一 */
+.search-container {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 16px 16px 12px;
+  margin-bottom: 12px;
+  box-shadow: var(--el-box-shadow-lighter);
+}
+
+/* 手写弹窗统一 class（与全局 el-dialog 规则叠加） */
+.app-form-dialog,
+.app-detail-dialog {
+  border-radius: 10px;
+}

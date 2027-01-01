@@ -1,0 +1,16 @@
+{
+    "title": "Access Denied",
+    "reason": "Reason",
+    "lastPath": "Request Path",
+    "backHome": "Back to Home",
+    "recheck": "Recheck Permissions",
+    "contact": "Contact Support",
+    "autoRedirect": "Auto redirect in {time}",
+    "currentStatus": "Current Status",
+    "account": "Account",
+    "requiredRole": "Required Roles",
+    "errors": {
+        "expired": "Session Expired",
+        "denied": "Permission Denied"
+    }
+}

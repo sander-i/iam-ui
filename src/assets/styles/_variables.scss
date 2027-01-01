@@ -1,0 +1,67 @@
+@forward "sass:map";
+
+/* ========== 颜色系统 ========== */
+$colors: (
+  primary: #409EFF,
+  success: #67C23A,
+  warning: #E6A23C,
+  danger: #F56C6C,
+  info: #909399,
+  // 中性色
+  white: #FFFFFF,
+  black: #000000,
+  text-primary: #303133,
+  text-regular: #606266,
+  text-secondary: #909399,
+  text-placeholder: #C0C4CC
+);
+
+/* ========== 字体系统 ========== */
+$font-family-base: 'Avenir', Helvetica, Arial, sans-serif;
+$font-family-monospace: Consolas, 'Courier New', monospace;
+$font-sizes: (
+  xs: 12px,
+  sm: 14px,
+  base: 16px,
+  lg: 18px,
+  xl: 20px
+);
+$font-weights: (
+  light: 300,
+  normal: 400,
+  medium: 500,
+  bold: 700
+);
+
+/* ========== 间距系统 ========== */
+$spacer: 4px;
+$spacing-sizes: (
+  0: 0,
+  1: $spacer,
+  2: $spacer * 2,
+  3: $spacer * 4,
+  4: $spacer * 6,
+  5: $spacer * 8
+);
+
+/* ========== 响应式断点 ========== */
+$breakpoints: (
+  xs: 0,
+  sm: 576px,
+  md: 768px,
+  lg: 992px,
+  xl: 1200px,
+  xxl: 1400px
+);
+
+/* ========== 其他通用变量 ========== */
+$border-radius: (
+  base: 4px,
+  round: 20px,
+  circle: 50%
+);
+$box-shadow: (
+  base: 0 2px 4px rgba(0, 0, 0, 0.12),
+  light: 0 2px 12px 0 rgba(0, 0, 0, 0.1)
+);
+$transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);

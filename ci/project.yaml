@@ -1,0 +1,25 @@
+spec_version: 1
+app: iam-ui
+type: vue
+# 容器内 nginx 由官方镜像 entrypoint 渲染模板：
+#   nginx.conf.template 必须 COPY 到 /etc/nginx/templates/default.conf.template，
+#   由 /docker-entrypoint.d/20-envsubst-on-templates.sh 按实际环境变量白名单展开。
+# 禁止在 Dockerfile 里自定义 ENTRYPOINT 裸调 envsubst —— 那会把 $host、$remote_addr、
+# $scheme、$http_upgrade 一并替换成空串且不报错。
+port: 8649
+health: /healthz
+profiles:
+  pre: pre
+  stable: stable
+  prod: pro
+side_effects: []
+resources:
+  memory: 256Mi
+  cpu: "0.5"
+env:
+  # 容器内 nginx 反代目标由平台按环境注入，不写入构建产物
+  # 具体端口查运维操作手册；本文件不再记录环境端口示例
+  - name: AM_UPSTREAM
+    required: true
+  - name: SSO_UPSTREAM
+    required: true

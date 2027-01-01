@@ -1,0 +1,107 @@
+.search-container {
+    /* 尺寸/底色统一由全局 page.scss 接管 */
+}
+
+/* 强制显示验证错误信息 */
+.el-form-item__error {
+    display: block !important;
+    opacity: 1 !important;
+    transition: none !important;
+}
+
+.basic-form {
+    padding-bottom: 0px;
+
+    :deep(.el-form-item__content) {
+        display: flex;
+        align-items: center;
+    }
+
+    .basic-form-item {
+        margin-bottom: 0;
+        margin-right: 15px;
+
+        &:last-child {
+            margin-right: 0;
+        }
+    }
+
+    .toggle-col {
+        .el-form-item {
+            margin-left: 10px;
+        }
+
+        .toggle-col-text {
+            cursor: pointer;
+            width: 50px;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    }
+}
+
+.basic-search {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.basic-field {
+    margin-right: 15px;
+
+    &:last-child {
+        margin-right: 0;
+    }
+}
+
+.advanced-actions {
+    margin-top: 15px;
+    text-align: right;
+    padding: 10px;
+    background: var(--ds-color-surface-sunken);
+    border-radius: 4px;
+}
+
+.advanced-form {
+    .el-form-item {
+        margin-bottom: 18px;
+
+        &__label {
+            padding-right: 10px;
+        }
+    }
+
+    .el-date-editor {
+        width: 100%;
+    }
+
+    border-top: 1px solid var(--ds-color-divider);
+}
+
+.advanced-btn {
+    transition: all 0.3s;
+}
+
+.advanced-btn .el-icon {
+    transition: transform 0.3s;
+    margin-left: 5px;
+}
+
+.rotate-180 {
+    transform: rotate(180deg);
+}
+
+.advanced-search {
+    margin-top: 20px;
+    padding: 20px;
+    background: var(--ds-color-surface);
+    border-radius: 4px;
+    box-shadow: var(--ds-shadow-md);
+}
+
+.action-btns {
+    text-align: left;
+    padding-top: 0px;
+}

@@ -1,0 +1,21 @@
+.layout-container-demo {
+    min-height: 100vh;
+
+    .el-header {
+        border: 1px solid transparent;
+        border-right-color: var(--ds-color-border);
+        border-bottom-color: var(--ds-color-border);
+    }
+
+    .el-main {
+        padding: 0;
+    }
+
+    .el-footer {
+        position: absolute;
+        bottom: 0;
+        left: 20px;
+        right: 20px;
+        width: auto;
+    }
+}

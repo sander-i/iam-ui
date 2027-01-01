@@ -1,0 +1,17 @@
+@use "sass:map" as *;
+@use "@/assets/styles/variables" as vars;
+@use "@/assets/styles/mixins" as mixs;
+
+#app {
+    /* 字体与文字色走 Keystone 令牌，随 data-theme 切换 */
+    font-family: var(--ds-font-sans);
+    color: var(--ds-color-text);
+
+    @include mixs.absolute-position(0, 0, 0, 0);
+    // @include mixs.flex-center();
+
+    .card {
+        @include mixs.card-effect;
+        padding: get(vars.$spacing-sizes, 4);
+    }
+}

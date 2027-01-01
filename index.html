@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Keystone 防闪脚本：必须早于首次绘制，作用点是 <html>，存储键固定 ks-theme。
+         控制器写入的 ks-theme 是 JSON（{"mode","skin","base","timezone",...}），旧版是裸字符串 light/dark。
+         取值口径与 @keystone/runtime-core 一致（controller.ts / resolve.ts）：
+           manual → 用存储的 base / skin
+           auto   → 按存储的 timezone（缺省设备时区）现算 6:00–18:00 为白天；
+                    存储的 base 只是上次解析值，不可直接用；存储的 skin 是上次 manual 的残留，也不可用
+           无存储 → 同 auto
+         Intl 不可用时才兜底 prefers-color-scheme。
+         优先级：URL ?theme=/?skin=/?density= > 存储 > 时段 > 系统偏好。 -->
+    <script>
+        (function () {
+            function isBase(v) { return v === 'light' || v === 'dark'; }
+            try {
+                var q = new URLSearchParams(location.search);
+                var raw = null;
+                try { raw = localStorage.getItem('ks-theme'); } catch (e0) {}
+                var parsed = null;
+                var legacy = null;
+                if (raw) {
+                    try { parsed = JSON.parse(raw); } catch (e1) {}
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                        // 控制器写入的偏好对象
+                    } else {
+                        parsed = null;
+                        if (isBase(raw)) legacy = raw; // 旧版裸字符串
+                    }
+                }
+
+                var base = null;
+                var skin = null;
+                var timezone = null;
+                if (parsed) {
+                    timezone = typeof parsed.timezone === 'string' ? parsed.timezone : null;
+                    // auto 下 base/skin 由控制器按时间与平台策略解析，存储值不可信
+                    if (parsed.mode === 'manual') {
+                        if (isBase(parsed.base)) base = parsed.base;
+                        if (typeof parsed.skin === 'string' && parsed.skin) skin = parsed.skin;
+                    }
+                } else if (legacy) {
+                    base = legacy;
+                }
+
+                if (!base) {
+                    try {
+                        var tz = timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai';
+                        var h = Number(new Intl.DateTimeFormat('en-GB', {
+                            timeZone: tz, hour: '2-digit', hour12: false, hourCycle: 'h23'
+                        }).format(new Date()));
+                        base = (h >= 6 && h < 18) ? 'light' : 'dark';
+                    } catch (e2) {
+                        base = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+                    }
+                }
+
+                var t = q.get('theme');
+                if (isBase(t)) base = t;
+                document.documentElement.dataset.theme = base;
+
+                var s = q.get('skin') || skin;
+                if (s) document.documentElement.dataset.skin = s;
+                var d = q.get('density');
+                if (d) document.documentElement.dataset.density = d;
+            } catch (e) {}
+        })();
+    </script>
+    <script src="/app-config.js"></script>
+    <script type="module" src="./src/main.ts"></script>
+    <title>IAM 控制台</title>
+</head>
+
+<body>
+    <div id="app"></div>
+</body>
+
+</html>

@@ -1,0 +1,74 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+.DS_Store
+dist
+dist-ssr
+coverage
+*.local
+
+/cypress/videos/
+/cypress/screenshots/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+*.tsbuildinfo
+
+# 本地运行时文件
+.omc/
+*.log
+*.old
+*.pid
+*.cookies
+_tail.jsonl
+.build-verify/
+
+# 本机工具产物（代码索引 / 评审日志 / MCP 本地备份），不入库
+.codegraph/
+.buildlogs/
+.mcp.json.bak-*
+.ocr-scan*.txt
+
+# 本地安装脚本（含本机 PATH，不入库）
+_install.bat
+_installed.flag
+install.log
+
+# 本地开发配置（含本机 PATH / 凭据，不入库）
+.mcp.json
+.claude/
+
+# 本地 git 备份（重写前快照）
+.git-backup-*.bundle
+
+# 历史计划文档（本地保留，不入库）
+docs/superpowers/
+
+# 安全审计报告（本地生成，不入库）
+.security-audit/
+
+# 本地环境文件（模板见 .env.example），不入库（含本地凭据/本机路径）
+.env
+.env.*
+!.env.example
+
+# 本地 npm 配置（含内网 registry 凭据与本机 CA 路径），不入库
+.npmrc
+
+# 内嵌的 @keystone/tokens 发布物带 dist/，需要入库（不被上面的 dist 规则忽略）
+!vendor/keystone/tokens/dist/

@@ -1,0 +1,16 @@
+{
+    "title": "访问受限",
+    "reason": "访问被拒绝原因",
+    "lastPath": "请求路径",
+    "backHome": "返回首页",
+    "recheck": "重新验证权限",
+    "contact": "联系支持",
+    "autoRedirect": "将在 {time} 后自动跳转",
+    "currentStatus": "当前状态",
+    "account": "当前账号",
+    "requiredRole": "所需角色",
+    "errors": {
+        "expired": "登录凭证已过期",
+        "denied": "账号权限不足"
+    }
+}

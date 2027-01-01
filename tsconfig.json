@@ -1,0 +1,38 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    },
+    {
+      "path": "./tsconfig.app.json"
+    }
+  ],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "allowJs": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2022",
+    "allowArbitraryExtensions": true,
+    "types": ["node", "vite/client", "vue", "vue-router", "axios", "element-plus/global"],
+    "paths": {
+      "@/*": ["src/*"],
+      "element-plus": ["./node_modules/element-plus/es/index.d.ts"],
+      "@element-plus/icons-vue": ["./node_modules/@element-plus/icons-vue"],
+      "unplugin-vue-components/*": ["./node_modules/unplugin-vue-components/*"],
+      "sass-embedded": ["./node_modules/sass-embedded/dist/lib/index.mjs"]
+    },
+    "typeRoots": [
+      "node_modules/@types",
+      "src/shims-element-plus-icons.d.ts",
+      "./node_modules/@types",
+      "./src/shims-*.d.ts",
+      "src/types"
+    ],
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]
+}

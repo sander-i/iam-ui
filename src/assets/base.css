@@ -1,0 +1,37 @@
+/* semantic color variables for this project（值统一指向 Keystone 令牌） */
+:root {
+  --color-background: var(--ds-color-bg);
+  --color-background-soft: var(--ds-color-surface);
+  --color-background-mute: var(--ds-color-surface-sunken);
+
+  --color-border: var(--ds-color-border);
+  --color-border-hover: var(--ds-color-border-strong);
+
+  --color-heading: var(--ds-color-text);
+  --color-text: var(--ds-color-text);
+
+  --section-gap: 160px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  font-weight: normal;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--color-text);
+  background: var(--color-background);
+  transition:
+    color 0.5s,
+    background-color 0.5s;
+  line-height: 1.6;
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-base);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

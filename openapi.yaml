@@ -1,0 +1,3083 @@
+openapi: 3.0.3
+info:
+  title: AM 平台授权管理系统 API
+  description: |
+    AM 平台授权管理系统的完整 API 接口文档
+    
+    ## 核心功能
+    - 用户认证与授权
+    - 多平台权限隔离
+    - 用户、角色、菜单、权限管理
+    - 平台资源关联管理
+    
+    ## 认证方式
+    所有需要认证的接口都需要在请求头中携带 Token：
+    ```
+    Authorization: Bearer {token}
+    ```
+    
+    Token 通过登录接口 `/api/v1/auth/validate-credentials` 获取。
+  version: 1.4.0
+  contact:
+    name: AM Development Team
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:8080/am
+    description: 本地开发环境
+  - url: https://iam.example.com/iam
+    description: 生产环境
+
+tags:
+  - name: 认证授权
+    description: 用户登录、Token 验证、平台切换
+  - name: 用户管理
+    description: 用户 CRUD、角色分配、权限查询
+  - name: 角色管理
+    description: 角色 CRUD、权限分配、用户管理
+  - name: 菜单管理
+    description: 菜单树、菜单 CRUD
+  - name: 权限管理
+    description: 权限 CRUD、权限树、缓存刷新
+  - name: 平台管理
+    description: 平台 CRUD、用户授权
+  - name: 平台资源管理
+    description: 平台资源关联管理（用户、角色、菜单、权限）
+
+paths:
+  # ==================== 认证授权模块 ====================
+  /api/v1/auth/validate-credentials:
+    post:
+      tags:
+        - 认证授权
+      summary: 用户登录
+      description: 验证用户账号密码，返回用户资料和 Token
+      operationId: validateCredentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserProfile'
+        '401':
+          description: 鉴权失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/v1/auth/platforms:
+    get:
+      tags:
+        - 认证授权
+      summary: 获取用户已授权平台列表
+      description: 获取当前登录用户已授权访问的平台列表
+      operationId: getUserPlatforms
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    example: [1, 2, 3]
+
+  /api/v1/auth/platform/{platformId}/menus:
+    get:
+      tags:
+        - 认证授权
+      summary: 获取用户在指定平台的菜单
+      description: 获取用户在指定平台的可见菜单树（平台维度权限隔离）
+      operationId: getPlatformMenus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMenuList'
+        '403':
+          description: 未授权访问该平台
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/v1/auth/platform/{platformId}/permissions:
+    get:
+      tags:
+        - 认证授权
+      summary: 获取用户在指定平台的权限
+      description: 获取用户在指定平台的操作权限列表（平台维度权限隔离）
+      operationId: getPlatformPermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: string
+                    example: ["user:view", "user:create", "role:view"]
+
+  /api/v1/auth/routes:
+    get:
+      tags:
+        - 认证授权
+      summary: 获取用户路由
+      description: 获取当前登录用户的路由配置
+      operationId: getUserRoutes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMenuList'
+
+  /api/v1/auth/permissions:
+    get:
+      tags:
+        - 认证授权
+      summary: 获取当前用户权限
+      description: 获取当前登录用户的权限列表
+      operationId: getCurrentUserPermissions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: string
+
+  /api/v1/auth/sso/callback:
+    get:
+      tags:
+        - 认证授权
+      summary: SSO 登录回调
+      description: |
+        当用户在 SSO 系统登录成功后，SSO 会重定向到此接口。
+        此接口从 SSO Cookie 中读取 Token，然后生成 AM 系统的 Token 并写入 Cookie。
+        
+        **使用流程**:
+        1. 前端检测到未登录，跳转到 SSO 登录页
+        2. 用户在 SSO 系统登录
+        3. SSO 系统重定向到此接口，携带 SSO Token
+        4. 此接口验证 SSO Token，生成 AM Token 并写入 Cookie
+        5. 重定向回前端页面
+      operationId: ssoCallback
+      parameters:
+        - name: redirect
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 登录成功后重定向的 URL
+      responses:
+        '302':
+          description: 重定向到指定页面
+          headers:
+            Location:
+              schema:
+                type: string
+              description: 重定向目标 URL
+
+  /api/v1/auth/check-login:
+    get:
+      tags:
+        - 认证授权
+      summary: 检查登录状态
+      description: |
+        检查当前用户是否已登录。
+        用于前端判断是否需要跳转 SSO 登录。
+      operationId: checkLogin
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      loggedIn:
+                        type: boolean
+                        description: 是否已登录
+                        example: true
+                      userId:
+                        type: string
+                        description: 用户ID（仅登录时返回）
+                        example: "1"
+                      username:
+                        type: string
+                        description: 用户名（仅登录时返回）
+                        example: "admin"
+
+  # ==================== 用户管理模块 ====================
+  /users:
+    post:
+      tags:
+        - 用户管理
+      summary: 创建用户
+      description: 创建新用户（自动关联唯一账号）
+      operationId: createUser
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /users/{id}:
+    put:
+      tags:
+        - 用户管理
+      summary: 更新用户
+      description: 更新用户信息
+      operationId: updateUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 用户管理
+      summary: 删除用户
+      description: 逻辑删除用户
+      operationId: deleteUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 用户管理
+      summary: 获取用户资料
+      description: 获取指定用户的详细资料
+      operationId: getUserProfile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+        - name: include
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 包含信息（roles,account,community,permissions）
+        - name: includeInherited
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+          description: 是否包含继承权限
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserProfile'
+
+  /users/page:
+    post:
+      tags:
+        - 用户管理
+      summary: 分页查询用户列表
+      description: 分页查询用户列表
+      operationId: queryUserPage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserQueryDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserPage'
+
+  /users/batch:
+    post:
+      tags:
+        - 用户管理
+      summary: 根据ID列表批量查询用户
+      description: 根据用户ID列表批量查询用户详细信息（用于平台关联用户查询等场景）
+      operationId: getUsersByIds
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserVO'
+
+    delete:
+      tags:
+        - 用户管理
+      summary: 批量删除用户
+      description: 批量逻辑删除用户
+      operationId: batchDeleteUsers
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /users/{userId}/roles:
+    get:
+      tags:
+        - 用户管理
+      summary: 获取用户角色列表
+      description: 获取指定用户的角色列表
+      operationId: getUserRoles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoleVO'
+
+    post:
+      tags:
+        - 用户管理
+      summary: 为用户分配角色
+      description: 为指定用户分配角色
+      operationId: assignUserRoles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                roleIds:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /users/{userId}/permissions:
+    get:
+      tags:
+        - 用户管理
+      summary: 获取用户权限列表
+      description: 获取指定用户的权限列表
+      operationId: getUserPermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+        - name: includeInherited
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+          description: 是否包含继承权限
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: string
+
+  /users/permissions:
+    get:
+      tags:
+        - 用户管理
+      summary: 获取当前用户权限
+      description: 获取当前登录用户的权限列表
+      operationId: getCurrentUserPermissions2
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: string
+
+  /users/{id}/status:
+    patch:
+      tags:
+        - 用户管理
+      summary: 更新用户状态
+      description: 更新用户的启用/禁用状态
+      operationId: updateUserStatus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+        - name: status
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: 状态（1启用 0禁用）
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  # ==================== 角色管理模块 ====================
+  /roles:
+    post:
+      tags:
+        - 角色管理
+      summary: 创建角色
+      description: 创建新角色
+      operationId: createRole
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /roles/{id}:
+    put:
+      tags:
+        - 角色管理
+      summary: 更新角色
+      description: 更新角色信息
+      operationId: updateRole
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 角色管理
+      summary: 删除角色
+      description: 删除角色（如果有关联用户则无法删除）
+      operationId: deleteRole
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          description: 角色存在关联用户，无法删除
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 角色管理
+      summary: 获取角色详情
+      description: 获取指定角色的详细信息
+      operationId: getRoleDetail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleDetail'
+
+  /roles/page:
+    post:
+      tags:
+        - 角色管理
+      summary: 分页查询角色列表
+      description: 分页查询角色列表
+      operationId: queryRolePage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleQueryDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRolePage'
+
+  /roles/batch:
+    delete:
+      tags:
+        - 角色管理
+      summary: 批量删除角色
+      description: 批量删除角色
+      operationId: batchDeleteRoles
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /roles/{roleId}/permissions:
+    get:
+      tags:
+        - 角色管理
+      summary: 获取角色权限列表
+      description: 获取指定角色的权限列表
+      operationId: getRolePermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PermissionVO'
+
+    post:
+      tags:
+        - 角色管理
+      summary: 为角色分配权限
+      description: 批量为角色分配权限
+      operationId: assignRolePermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                permissionIds:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 角色管理
+      summary: 解绑角色权限
+      description: 批量解绑角色的权限
+      operationId: unbindRolePermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                permissionIds:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /roles/{roleId}/users/batch:
+    post:
+      tags:
+        - 角色管理
+      summary: 为角色分配用户
+      description: 批量为角色分配用户
+      operationId: assignRoleUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /roles/{roleId}/users:
+    get:
+      tags:
+        - 角色管理
+      summary: 获取角色用户列表
+      description: 获取指定角色的用户列表
+      operationId: getRoleUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserVO'
+
+  /roles/{roleId}/users/page:
+    post:
+      tags:
+        - 角色管理
+      summary: 分页查询角色用户
+      description: 分页查询指定角色的用户列表
+      operationId: queryRoleUsersPage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRoleRelationDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserPage'
+
+  # ==================== 菜单管理模块 ====================
+  /menus:
+    post:
+      tags:
+        - 菜单管理
+      summary: 创建菜单
+      description: 创建新菜单
+      operationId: createMenu
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 菜单管理
+      summary: 查询菜单列表
+      description: 根据条件查询菜单列表
+      operationId: listMenus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 菜单名称
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MenuVO'
+
+  /menus/{id}:
+    put:
+      tags:
+        - 菜单管理
+      summary: 更新菜单
+      description: 更新菜单信息
+      operationId: updateMenu
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 菜单ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 菜单管理
+      summary: 删除菜单
+      description: 逻辑删除菜单
+      operationId: deleteMenu
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 菜单ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 菜单管理
+      summary: 获取菜单详情
+      description: 获取指定菜单的详细信息
+      operationId: getMenuDetail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 菜单ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMenu'
+
+  /menus/tree:
+    get:
+      tags:
+        - 菜单管理
+      summary: 获取菜单树
+      description: 获取完整的菜单树形结构
+      operationId: getMenuTree
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMenuTree'
+
+    post:
+      tags:
+        - 菜单管理
+      summary: 条件查询菜单树
+      description: 根据条件查询菜单树
+      operationId: getMenuTreeByCondition
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMenuTree'
+
+  /menus/all:
+    get:
+      tags:
+        - 菜单管理
+      summary: 获取所有菜单
+      description: 获取所有菜单列表（不分层）
+      operationId: getAllMenus
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MenuVO'
+
+  # ==================== 权限管理模块 ====================
+  /permissions:
+    post:
+      tags:
+        - 权限管理
+      summary: 创建权限
+      description: 创建新权限
+      operationId: createPermission
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionDTO'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 权限管理
+      summary: 获取权限树
+      description: 获取权限树形结构
+      operationId: getPermissionTree
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: treeType
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: 树类型
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PermissionVO'
+
+  /permissions/{id}:
+    put:
+      tags:
+        - 权限管理
+      summary: 更新权限
+      description: 更新权限信息
+      operationId: updatePermission
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 权限ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 权限管理
+      summary: 删除权限
+      description: 逻辑删除权限
+      operationId: deletePermission
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 权限ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /permissions/page:
+    post:
+      tags:
+        - 权限管理
+      summary: 分页查询权限列表
+      description: 分页查询权限列表
+      operationId: queryPermissionPage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionQueryDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePermissionPage'
+
+  /permissions/refresh-user-permissions/{userId}:
+    post:
+      tags:
+        - 权限管理
+      summary: 刷新用户权限缓存
+      description: 刷新指定用户的权限缓存
+      operationId: refreshUserPermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  # ==================== 平台管理模块 ====================
+  /platforms:
+    post:
+      tags:
+        - 平台管理
+      summary: 创建平台
+      description: 创建新平台（自动生成 app_id 和 app_secret）
+      operationId: createPlatform
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePlatform'
+
+  /platforms/{id}:
+    put:
+      tags:
+        - 平台管理
+      summary: 更新平台
+      description: 更新平台信息
+      operationId: updatePlatform
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台管理
+      summary: 删除平台
+      description: 删除平台
+      operationId: deletePlatform
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 平台管理
+      summary: 获取平台详情
+      description: 获取指定平台的详细信息
+      operationId: getPlatformDetail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePlatform'
+
+  /platforms/page:
+    post:
+      tags:
+        - 平台管理
+      summary: 分页查询平台列表
+      description: 分页查询平台列表
+      operationId: queryPlatformPage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformQueryDTO'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePlatformPage'
+
+  /platforms/{platformId}/users/{userId}/authorize:
+    post:
+      tags:
+        - 平台管理
+      summary: 授权用户访问平台
+      description: 为用户授予指定平台的访问权限
+      operationId: authorizeUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /platforms/{platformId}/users/{userId}/unauthorize:
+    post:
+      tags:
+        - 平台管理
+      summary: 取消用户平台授权
+      description: 取消用户对指定平台的访问权限
+      operationId: unauthorizeUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /platforms/{platformId}/users/batch-authorize:
+    post:
+      tags:
+        - 平台管理
+      summary: 批量授权用户
+      description: 批量为用户授予指定平台的访问权限
+      operationId: batchAuthorizeUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /platforms/{platformId}/users/batch-unauthorize:
+    post:
+      tags:
+        - 平台管理
+      summary: 批量取消用户授权
+      description: 批量取消用户对指定平台的访问权限
+      operationId: batchUnauthorizeUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /platforms/{platformId}/authorized-users:
+    get:
+      tags:
+        - 平台管理
+      summary: 获取平台授权用户列表
+      description: 获取已授权访问指定平台的用户列表
+      operationId: getAuthorizedUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+
+  /platforms/users/{userId}/authorized-platforms:
+    get:
+      tags:
+        - 平台管理
+      summary: 获取用户授权平台列表
+      description: 获取用户已授权访问的平台列表
+      operationId: getUserAuthorizedPlatforms
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+
+  /platforms/{platformId}/users/{userId}/is-authorized:
+    get:
+      tags:
+        - 平台管理
+      summary: 检查用户是否授权
+      description: 检查用户是否已授权访问指定平台
+      operationId: isUserAuthorized
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: boolean
+
+  # ==================== 平台资源管理模块 ====================
+  /platforms/{platformId}/resources/summary:
+    get:
+      tags:
+        - 平台资源管理
+      summary: 获取平台资源统计
+      description: 获取平台所有资源的统计信息（用户数、角色数、菜单数、权限数）
+      operationId: getResourceSummary
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/PlatformResourceSummary'
+
+  # --- 用户资源管理 ---
+  /platforms/{platformId}/resources/users:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 关联用户到平台
+      description: 将单个用户关联到指定平台
+      operationId: associateUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 取消用户与平台关联
+      description: 取消单个用户与平台的关联
+      operationId: disassociateUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 用户ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 平台资源管理
+      summary: 获取平台关联的用户列表
+      description: 获取指定平台已关联的所有用户详细信息列表（包含完整的用户VO信息）
+      operationId: getAssociatedUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserVO'
+
+  /platforms/{platformId}/resources/users/batch:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 批量关联用户到平台
+      description: 批量将用户关联到指定平台
+      operationId: batchAssociateUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 批量取消用户与平台关联
+      description: 批量取消用户与平台的关联
+      operationId: batchDisassociateUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  # --- 角色资源管理 ---
+  /platforms/{platformId}/resources/roles:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 关联角色到平台
+      description: 将单个角色关联到指定平台
+      operationId: associateRole
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: roleId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 取消角色与平台关联
+      description: 取消单个角色与平台的关联
+      operationId: disassociateRole
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: roleId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 角色ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 平台资源管理
+      summary: 获取平台关联的角色列表
+      description: 获取指定平台已关联的所有角色详细信息列表（包含完整的角色VO信息）
+      operationId: getAssociatedRoles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoleVO'
+
+  /platforms/{platformId}/resources/roles/batch:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 批量关联角色到平台
+      description: 批量将角色关联到指定平台
+      operationId: batchAssociateRoles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 批量取消角色与平台关联
+      description: 批量取消角色与平台的关联
+      operationId: batchDisassociateRoles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  # --- 菜单资源管理 ---
+  /platforms/{platformId}/resources/menus:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 关联菜单到平台
+      description: 将单个菜单关联到指定平台
+      operationId: associateMenu
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: menuId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 菜单ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 取消菜单与平台关联
+      description: 取消单个菜单与平台的关联
+      operationId: disassociateMenu
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: menuId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 菜单ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 平台资源管理
+      summary: 获取平台关联的菜单列表
+      description: 获取指定平台已关联的所有菜单详细信息列表（包含完整的菜单VO信息）
+      operationId: getAssociatedMenus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MenuVO'
+
+  /platforms/{platformId}/resources/menus/batch:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 批量关联菜单到平台
+      description: 批量将菜单关联到指定平台
+      operationId: batchAssociateMenus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 批量取消菜单与平台关联
+      description: 批量取消菜单与平台的关联
+      operationId: batchDisassociateMenus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  # --- 权限资源管理 ---
+  /platforms/{platformId}/resources/permissions:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 关联权限到平台
+      description: 将单个权限关联到指定平台
+      operationId: associatePermission
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: permissionId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 权限ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 取消权限与平台关联
+      description: 取消单个权限与平台的关联
+      operationId: disassociatePermission
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+        - name: permissionId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 权限ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    get:
+      tags:
+        - 平台资源管理
+      summary: 获取平台关联的权限列表
+      description: 获取指定平台已关联的所有权限详细信息列表（包含完整的权限VO信息）
+      operationId: getAssociatedPermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PermissionVO'
+
+  /platforms/{platformId}/resources/permissions/batch:
+    post:
+      tags:
+        - 平台资源管理
+      summary: 批量关联权限到平台
+      description: 批量将权限关联到指定平台
+      operationId: batchAssociatePermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+    delete:
+      tags:
+        - 平台资源管理
+      summary: 批量取消权限与平台关联
+      description: 批量取消权限与平台的关联
+      operationId: batchDisassociatePermissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: platformId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 平台ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # ==================== 通用响应 ====================
+    ApiResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: 响应码
+          example: 200
+        message:
+          type: string
+          description: 响应消息
+          example: success
+        data:
+          type: object
+          description: 响应数据
+          nullable: true
+
+    # ==================== 认证相关 ====================
+    AuthRequest:
+      type: object
+      required:
+        - account
+        - password
+      properties:
+        account:
+          type: string
+          description: 账号
+          example: admin
+        password:
+          type: string
+          description: 密码
+          example: admin
+
+    UserProfileDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 用户ID
+        name:
+          type: string
+          description: 用户名
+        email:
+          type: string
+          description: 邮箱
+        phone:
+          type: string
+          description: 电话
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleVO'
+        account:
+          $ref: '#/components/schemas/AccountVO'
+        permissions:
+          type: array
+          items:
+            type: string
+
+    ApiResponseUserProfile:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/UserProfileDTO'
+
+    # ==================== 用户相关 ====================
+    UserDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 用户ID
+        accountId:
+          type: integer
+          format: int64
+          description: 账号ID
+        name:
+          type: string
+          description: 用户名
+        gender:
+          type: integer
+          description: 性别（1男 2女）
+        phone:
+          type: string
+          description: 电话
+        email:
+          type: string
+          description: 邮箱
+        status:
+          type: integer
+          description: 状态（1启用 0禁用）
+        roleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 角色ID列表
+
+    UserQueryDTO:
+      type: object
+      properties:
+        pageIndex:
+          type: integer
+          default: 1
+          description: 页码
+        pageSize:
+          type: integer
+          default: 10
+          description: 每页数量
+        name:
+          type: string
+          description: 用户名（模糊查询）
+        status:
+          type: integer
+          description: 状态
+
+    UserVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: integer
+        platformIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 用户关联的平台ID列表
+
+    AccountVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        account:
+          type: string
+
+    ApiResponseUserPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                total:
+                  type: integer
+                list:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/UserVO'
+                pageIndex:
+                  type: integer
+                pageSize:
+                  type: integer
+
+    UserRoleRelationDTO:
+      type: object
+      properties:
+        pageIndex:
+          type: integer
+          default: 1
+        pageSize:
+          type: integer
+          default: 10
+
+    # ==================== 角色相关 ====================
+    RoleDTO:
+      type: object
+      required:
+        - code
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+          description: 角色编码（唯一）
+        name:
+          type: string
+          description: 角色名称
+        dataScope:
+          type: integer
+          description: 数据权限范围（1本部门 2自定义）
+        memo:
+          type: string
+          description: 备注
+        status:
+          type: integer
+          description: 状态（1启用 0禁用）
+
+    RoleQueryDTO:
+      type: object
+      properties:
+        pageIndex:
+          type: integer
+          default: 1
+        pageSize:
+          type: integer
+          default: 10
+        name:
+          type: string
+          description: 角色名称（模糊查询）
+        code:
+          type: string
+          description: 角色编码
+
+    RoleVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        status:
+          type: integer
+        platformIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 角色关联的平台ID列表
+
+    RoleDetailVO:
+      allOf:
+        - $ref: '#/components/schemas/RoleVO'
+        - type: object
+          properties:
+            permissions:
+              type: array
+              items:
+                $ref: '#/components/schemas/PermissionVO'
+            users:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserVO'
+
+    ApiResponseRoleDetail:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/RoleDetailVO'
+
+    ApiResponseRolePage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                total:
+                  type: integer
+                list:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/RoleVO'
+                pageIndex:
+                  type: integer
+                pageSize:
+                  type: integer
+
+    # ==================== 菜单相关 ====================
+    MenuDTO:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        id:
+          type: integer
+          format: int64
+        pid:
+          type: integer
+          format: int64
+          description: 父菜单ID
+        type:
+          type: integer
+          description: 菜单类型（0目录 1菜单 2按钮）
+        name:
+          type: string
+          description: 菜单名称
+        icon:
+          type: string
+          description: 图标
+        path:
+          type: string
+          description: 路由路径
+        component:
+          type: string
+          description: 组件路径
+        sort:
+          type: integer
+          description: 排序号
+        status:
+          type: integer
+          description: 状态（1启用 0禁用）
+        isCache:
+          type: integer
+          description: 是否缓存（0否 1是）
+        isVisible:
+          type: integer
+          description: 是否显示（0否 1是）
+
+    MenuVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        pid:
+          type: integer
+          format: int64
+        type:
+          type: integer
+        name:
+          type: string
+        icon:
+          type: string
+        routeUrl:
+          type: string
+          description: 路由地址
+        moduleUrl:
+          type: string
+          description: 组件路径
+        sort:
+          type: integer
+        display:
+          type: integer
+          description: 显示状态
+        status:
+          type: integer
+        authority:
+          type: string
+          description: 权限字符
+        isCached:
+          type: integer
+          description: 是否缓存
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuDTO'
+        platformIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 菜单关联的平台ID列表
+
+    ApiResponseMenu:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/MenuVO'
+
+    ApiResponseMenuList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MenuVO'
+
+    ApiResponseMenuTree:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MenuVO'
+
+    # ==================== 权限相关 ====================
+    PermissionDTO:
+      type: object
+      required:
+        - name
+        - code
+        - type
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          type: integer
+          description: 权限类型（1菜单访问 2元素操作 3数据权限）
+        applyScope:
+          type: integer
+          description: 应用范围（1仅前端 2仅后端 3全端）
+        name:
+          type: string
+          description: 权限名称
+        code:
+          type: string
+          description: 权限标识符（唯一）
+        menuId:
+          type: integer
+          format: int64
+          description: 关联菜单ID
+        apiMethod:
+          type: string
+          description: HTTP方法
+        apiPath:
+          type: string
+          description: API路径
+        status:
+          type: integer
+          description: 状态（1启用 0禁用）
+
+    PermissionQueryDTO:
+      type: object
+      properties:
+        pageIndex:
+          type: integer
+          default: 1
+        pageSize:
+          type: integer
+          default: 10
+        name:
+          type: string
+          description: 权限名称（模糊查询）
+        code:
+          type: string
+          description: 权限标识符
+
+    PermissionVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        code:
+          type: string
+        type:
+          type: integer
+        applyScope:
+          type: integer
+        menuId:
+          type: integer
+          format: int64
+        status:
+          type: integer
+        platformIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 权限关联的平台ID列表
+
+    ApiResponsePermissionPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                total:
+                  type: integer
+                list:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PermissionVO'
+                pageIndex:
+                  type: integer
+                pageSize:
+                  type: integer
+
+    # ==================== 平台相关 ====================
+    PlatformDTO:
+      type: object
+      required:
+        - code
+        - name
+        - type
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+          description: 平台编码（唯一）
+        name:
+          type: string
+          description: 平台名称
+        type:
+          type: integer
+          description: 平台类型
+        status:
+          type: integer
+          description: 状态（1启用 0禁用）
+        memo:
+          type: string
+          description: 备注
+
+    PlatformQueryDTO:
+      type: object
+      properties:
+        pageIndex:
+          type: integer
+          default: 1
+        pageSize:
+          type: integer
+          default: 10
+        name:
+          type: string
+          description: 平台名称（模糊查询）
+        code:
+          type: string
+          description: 平台编码
+
+    PlatformVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          type: integer
+        appId:
+          type: string
+          description: 应用ID
+        appSecret:
+          type: string
+          description: 应用密钥
+        status:
+          type: integer
+
+    ApiResponsePlatform:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PlatformVO'
+
+    ApiResponsePlatformPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                total:
+                  type: integer
+                list:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PlatformVO'
+                pageIndex:
+                  type: integer
+                pageSize:
+                  type: integer
+
+    # ==================== 平台资源管理相关 ====================
+    PlatformResourceSummary:
+      type: object
+      description: 平台资源统计信息
+      properties:
+        platformId:
+          type: integer
+          format: int64
+          description: 平台ID
+        userCount:
+          type: integer
+          description: 用户数量
+        roleCount:
+          type: integer
+          description: 角色数量
+        menuCount:
+          type: integer
+          description: 菜单数量
+        permissionCount:
+          type: integer
+          description: 权限数量

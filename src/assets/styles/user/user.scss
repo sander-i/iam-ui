@@ -1,0 +1,11 @@
+.page-container {
+    display: flex;
+    flex-direction: column;
+    height: 90vh;
+    padding: 15px;
+    background: var(--el-bg-color-page);
+}
+.platform-checkbox {
+    display: block;
+    margin: 6px 0;
+}

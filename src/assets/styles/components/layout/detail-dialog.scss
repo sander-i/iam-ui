@@ -1,0 +1,103 @@
+.detail-container {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+:deep(.detail-label) {
+    width: 120px;
+    background: var(--el-fill-color-light);
+    text-align: right;
+}
+
+:deep(.detail-group-title) {
+    background: var(--ds-color-accent-soft);
+    font-weight: 600;
+    text-align: center !important;
+}
+
+:deep(.detail-group-content) {
+    background: var(--ds-color-surface-sunken);
+}
+
+.sub-field {
+    display: flex;
+    padding: 8px 0;
+}
+
+.sub-label {
+    color: var(--ds-color-text-muted);
+    min-width: 80px;
+}
+
+.sub-value {
+    color: var(--ds-color-text);
+    flex: 1;
+}
+
+.extra-content {
+    margin-top: 20px;
+    padding: 15px;
+    background: var(--ds-color-surface-sunken);
+    border-radius: 4px;
+}
+
+.empty-tip {
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 全局禁用标签选择 */
+:deep(.el-descriptions__label) {
+    -webkit-user-select: none;
+    /* Safari/Chrome */
+    -moz-user-select: none;
+    /* Firefox */
+    -ms-user-select: none;
+    /* IE10+ */
+    user-select: none;
+
+    /* 可选增强样式 */
+    cursor: default;
+    color: var(--el-text-color-secondary);
+}
+
+/* 保留内容区域选择能力 */
+:deep(.el-descriptions__content) {
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+    user-select: text;
+}
+
+/* 密码字段特殊处理（如果已存在） */
+.password-field :deep(.value-display) {
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+    user-select: text;
+}
+
+.password-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.value-display {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.eye-icon {
+    cursor: pointer;
+    color: var(--el-color-primary);
+    transition: opacity 0.3s;
+
+    &:hover {
+        opacity: 0.8;
+    }
+}

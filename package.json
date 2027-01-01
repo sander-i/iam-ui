@@ -1,0 +1,69 @@
+{
+  "name": "iam-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IAM 用户管理平台管理控制台（Vue 3 + Vite + Element Plus）",
+  "license": "MIT",
+  "author": {
+    "name": "sander",
+    "url": "https://github.com/sander-i"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sander-i/iam-ui.git"
+  },
+  "homepage": "https://github.com/sander-i/iam-ui",
+  "bugs": {
+    "url": "https://github.com/sander-i/iam-ui/issues"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode dev",
+    "sit": "vite --mode sit",
+    "uat": "vite --mode uat",
+    "pre": "vite --mode pre",
+    "pro": "vite --mode pro",
+    "build:dev": "vite build --mode dev",
+    "build:sit": "vite build --mode sit",
+    "build:uat": "vite build --mode uat",
+    "build:pre": "vite build --mode pre",
+    "build:pro": "vite build --mode pro",
+    "preview:sit": "vite preview --mode sit",
+    "preview:uat": "vite preview --mode uat",
+    "preview:pre": "vite preview --mode pre",
+    "preview:pro": "vite preview --mode pro",
+    "test:customization": "node tests/customization/run-model-test.mjs",
+    "test:platform": "esbuild tests/platform/resolve.test.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/platform-resolve.cjs && node node_modules/.cache/platform-resolve.cjs",
+    "test:runtime": "esbuild tests/config/runtime.test.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/runtime-test.cjs && node node_modules/.cache/runtime-test.cjs"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "@keystone/adapter-element": "file:vendor/keystone/adapter-element",
+    "@keystone/runtime-core": "file:vendor/keystone/runtime-core",
+    "@keystone/runtime-web": "file:vendor/keystone/runtime-web",
+    "@keystone/tokens": "file:vendor/keystone/tokens",
+    "axios": "^1.7.2",
+    "dayjs": "^1.11.23",
+    "echarts": "^5.6.0",
+    "element-plus": "^2.7.3",
+    "js-cookie": "^3.0.5",
+    "json-bigint": "^1.0.0",
+    "skywalking-client-js": "^1.1.0",
+    "vform3-builds": "^3.0.10",
+    "vue": "^3.4.21",
+    "vue-cookies": "^1.8.6",
+    "vue-i18n": "^11.1.5",
+    "vue-router": "^4.3.2"
+  },
+  "devDependencies": {
+    "@tsconfig/node22": "^22.0.2",
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "^22.18.11",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "@vue/tsconfig": "^0.7.0",
+    "esbuild": "^0.21.5",
+    "sass": "^1.77.2",
+    "typescript": "^5.8.3",
+    "vite": "^5.4.21"
+  }
+}

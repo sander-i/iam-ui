@@ -1,0 +1,83 @@
+@use "sass:map" as *;
+@use "@/assets/styles/variables" as *;
+
+/* ========== 响应式媒体查询 ========== */
+@mixin respond-to($breakpoint) {
+    @if map-has-key($breakpoints, $breakpoint) {
+        $value: get($breakpoints, $breakpoint);
+
+        @media (min-width: $value) {
+            @content;
+        }
+    }
+
+    @else {
+        @warn "Unknown breakpoint `#{$breakpoint}`";
+    }
+}
+
+/* ========== 绝对定位 ========== */
+@mixin absolute-position($top: null, $right: null, $bottom: null, $left: null) {
+    position: absolute;
+    top: $top;
+    right: $right;
+    bottom: $bottom;
+    left: $left;
+}
+
+/* ========== Flex 布局 ========== */
+@mixin flex-center($direction: row) {
+    display: flex;
+    flex-direction: $direction;
+    justify-content: center;
+    align-items: center;
+}
+
+@mixin flex-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* ========== 文字截断 ========== */
+@mixin text-ellipsis($line: 1) {
+    @if $line ==1 {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    @else {
+        display: -webkit-box;
+        -webkit-line-clamp: $line;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+}
+
+/* ========== 按钮基础样式 ========== */
+@mixin button-base($padding-y: 8px, $padding-x: 16px) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: $padding-y $padding-x;
+    border: 1px solid transparent;
+    border-radius: get($border-radius, base);
+    font-size: get($font-sizes, base);
+    font-weight: get($font-weights, medium);
+    cursor: pointer;
+    transition: $transition;
+}
+
+/* ========== 卡片阴影效果 ========== */
+@mixin card-effect {
+    /* 底色/圆角/阴影走 Keystone 令牌，随 data-theme 切换 */
+    background-color: var(--ds-color-surface);
+    border-radius: var(--ds-radius-sm);
+    box-shadow: var(--ds-shadow-sm);
+    transition: box-shadow 0.3s ease;
+
+    &:hover {
+        box-shadow: var(--ds-shadow-md);
+    }
+}
